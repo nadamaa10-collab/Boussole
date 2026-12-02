@@ -51,6 +51,8 @@ export interface Settings {
   monthlyRevenueTarget?: number;
   /** Catégories ajoutées par l'utilisateur. */
   customCategories?: { depense: string[]; recette: string[] };
+  /** Type d'activité : prestations (par défaut) ou boutique en ligne (mode e-commerce). */
+  activity?: "services" | "ecommerce";
   /** Trace des changements de devise principale. */
   baseCurrencyHistory?: { from: CurrencyCode; to: CurrencyCode; date: ISODate; referenceDate: ISODate }[];
 }
@@ -83,8 +85,16 @@ export interface Invoice {
   reference?: string;
   description: string;
   category: string;
-  /** immobilisation = achat amorti sur sa durée d'utilisation */
-  nature: "exploitation" | "immobilisation";
+  /**
+   * immobilisation = achat amorti sur sa durée d'utilisation ;
+   * stock = achat de marchandise : sortie d'argent, mais pas une charge (la charge est comptée à la livraison).
+   */
+  nature: "exploitation" | "immobilisation" | "stock";
+  /** Achat de stock : produits et quantités, et date de réception (par défaut : date de facture). */
+  stockItems?: { productId: string; qty: number }[];
+  stockDate?: ISODate;
+  /** Dépense publicitaire (mode e-commerce). La période de diffusion est dans `servicePeriod`. */
+  ad?: { platform: string; campaign: string; productId?: string };
   /** Durée d'amortissement, pour les immobilisations. */
   usefulLifeMonths?: number;
   currency: CurrencyCode;
@@ -180,6 +190,87 @@ export interface Budget {
   annual?: number;
 }
 
+/* ------------------------------ E-commerce ------------------------------ */
+
+export interface Product {
+  id: string;
+  name: string;
+  /** Prix de vente habituel, dans la devise de la boutique. */
+  price: number;
+  /** Coût d'achat d'une unité (marchandise). */
+  unitCost: number;
+  /** Stock au matin de la date de départ de la boutique. */
+  initialStock: number;
+  archived?: boolean;
+}
+
+export interface Carrier {
+  id: string;
+  name: string;
+  /** Frais retenus par colis livré ou refusé (aller). */
+  shippingFee: number;
+  /** Frais supplémentaires pour un colis retourné. */
+  returnFee: number;
+  /** Délai habituel entre la livraison et le reversement, en jours. */
+  remitDelayDays: number;
+  /** Compte sur lequel arrivent les reversements. */
+  accountId: string;
+}
+
+export type OrderStatus = "a_confirmer" | "confirmee" | "expediee" | "livree" | "retournee" | "annulee";
+
+export interface OrderItem {
+  productId: string;
+  qty: number;
+  unitPrice: number;
+  /** Coût d'achat figé à la commande : un changement de prix d'achat ne réécrit pas le passé. */
+  unitCost: number;
+}
+
+export interface ShopOrder {
+  id: string;
+  /** Date de réception de la commande. */
+  date: ISODate;
+  customer?: string;
+  city?: string;
+  items: OrderItem[];
+  status: OrderStatus;
+  carrierId?: string;
+  shippedDate?: ISODate;
+  deliveredDate?: ISODate;
+  returnedDate?: ISODate;
+  /** Frais figés à l'expédition (tarif du livreur ce jour-là). */
+  shippingFee?: number;
+  returnFee?: number;
+  /** Campagne publicitaire d'origine, si elle est connue. */
+  campaign?: string;
+  /** Reversement qui a réglé cette commande. */
+  remittanceId?: string;
+  note?: string;
+}
+
+/** Argent reversé par un livreur : ventes encaissées moins ses frais. */
+export interface Remittance {
+  id: string;
+  carrierId: string;
+  date: ISODate;
+  accountId: string;
+  orderIds: string[];
+  /** Montant réellement reçu sur le compte. */
+  amount: number;
+  note?: string;
+}
+
+export interface Shop {
+  /** Devise des prix de la boutique. */
+  currency: CurrencyCode;
+  startDate: ISODate;
+  products: Product[];
+  carriers: Carrier[];
+  orders: ShopOrder[];
+  remittances: Remittance[];
+}
+
 export interface FinanceData {
   settings: Settings;
   accounts: Account[];
@@ -189,6 +280,8 @@ export interface FinanceData {
   recurrences: Recurrence[];
   rates: FxRate[];
   budgets: Budget[];
+  /** Boutique en ligne (mode e-commerce). */
+  shop?: Shop;
   /** true = jeu de démonstration, à signaler dans l'interface. */
   demo?: boolean;
   /** Version du format des données enregistrées (pour les migrations). */

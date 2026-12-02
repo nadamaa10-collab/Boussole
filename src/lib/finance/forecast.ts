@@ -5,6 +5,7 @@ import { formatMoney, roundMoney, sumMoney } from "./money";
 import { occurrences } from "./recurrence";
 import { cashPosition } from "./cash";
 import { levySchedule } from "./levies";
+import { expectedRemittances } from "./shop";
 import type { Confidence, FinanceData } from "./types";
 import { formatDateFr } from "./dates";
 
@@ -149,6 +150,29 @@ export function forecastEvents(data: FinanceData, opts: ForecastOptions) {
       shifted: false,
       sourceId: `levy:${d.levy.label}@${d.period}`,
     });
+  }
+
+  // Boutique : reversements attendus des livreurs (ventes livrées moins leurs frais).
+  if (data.shop) {
+    for (const g of expectedRemittances(data.shop, today)) {
+      let date = g.date;
+      let shifted = false;
+      if (scenario === "prudent" && g.late && g.amount > 0) {
+        date = addDays(date, prudentDelayDays);
+        shifted = true;
+      }
+      push({
+        date,
+        rateDate: today,
+        label: `Reversement ${g.carrier.name}`,
+        original: { amount: Math.abs(g.amount), currency: data.shop.currency },
+        direction: g.amount >= 0 ? "encaissement" : "decaissement",
+        status: g.late ? "en_retard" : "prevu",
+        confidence: g.late ? "incertain" : "probable",
+        shifted,
+        sourceId: `remit:${g.carrier.id}@${g.date}`,
+      });
+    }
   }
 
   for (const [i, s] of (opts.simulations ?? []).entries()) {

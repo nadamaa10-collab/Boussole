@@ -3,6 +3,7 @@ import { convert } from "./fx";
 import { economicQuote, settledOf } from "./invoices";
 import { roundMoney, sumMoney } from "./money";
 import { occurrences } from "./recurrence";
+import { shopProfitLines } from "./shop";
 import type { FinanceData, Invoice } from "./types";
 
 export interface ProfitLine {
@@ -63,6 +64,8 @@ export function profitability(data: FinanceData, from: ISODate, to: ISODate): Pr
 
   for (const inv of data.invoices) {
     if (inv.cancelled) continue;
+    // Achat de stock : de l'argent qui sort, pas une charge. La marchandise est comptée quand elle est livrée.
+    if (inv.nature === "stock") continue;
     const quote = economicQuote(data, inv);
     if (!quote) {
       missing.add(`Taux ${inv.currency} → ${base} manquant pour « ${inv.description} » : montant exclu.`);
@@ -127,6 +130,11 @@ export function profitability(data: FinanceData, from: ISODate, to: ISODate): Pr
     }
     // Apports, retraits, déblocages d'emprunt, capital remboursé et transferts : hors résultat.
   }
+
+  const shopLines = shopProfitLines(data, from, to);
+  revenueLines.push(...shopLines.revenue);
+  chargeLines.push(...shopLines.charges);
+  shopLines.missing.forEach((m) => missing.add(m));
 
   const revenue = sumMoney(revenueLines.map((l) => l.amount), base);
   const charges = sumMoney(chargeLines.map((l) => l.amount), base);

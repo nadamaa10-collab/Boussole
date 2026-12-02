@@ -1,6 +1,7 @@
 import { addDays, type ISODate } from "./dates";
 import { convert, type RateQuote } from "./fx";
 import { roundMoney, sumMoney } from "./money";
+import { shopCashFlows } from "./shop";
 import type { Account, FinanceData } from "./types";
 
 export type FlowKind = "exploitation" | "investissement" | "financement" | "interne";
@@ -57,6 +58,8 @@ export function cashFlows(data: FinanceData): CashFlow[] {
         break;
     }
   }
+  // Boutique : seuls les reversements des livreurs sont de l'argent reçu.
+  flows.push(...shopCashFlows(data));
   return flows;
 }
 

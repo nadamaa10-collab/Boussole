@@ -20,3 +20,6 @@ export * from "./demo-data";
 export * from "./setup";
 export * from "./levies";
 export * from "./categories";
+export * from "./shop";
+export * from "./shop-demo";
+export * from "./shop-actions";
