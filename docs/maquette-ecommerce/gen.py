@@ -67,7 +67,7 @@ a{{color:{PRIMARY}}}a:hover{{color:#163F3C}}
 <span style="font-family: 'Fraunces', Georgia, serif; font-size: 22px; font-weight: 600; color: {PRIMARY}">Boussole <span style="font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700; color: {FG}; background: {ACCENT}; border-radius: 999px; padding: 3px 8px; vertical-align: middle">E-commerce</span></span>
 <span style="font-size: 12px; font-weight: 600; color: {WARN}; background: #F6E7C8; border-radius: 999px; padding: 4px 9px">Exemple fictif</span>
 </div>
-<p style="margin: 0; font-size: 13px; color: {MUTED}">Ma boutique · mercredi 2 décembre · montants en MAD (devise choisie)</p>
+<p style="margin: 0; font-size: 13px; color: {MUTED}">Mercredi 2 décembre · MAD</p>
 <h1 style="margin: 6px 0 0; font-family: 'Fraunces', Georgia, serif; font-size: 26px; font-weight: 500; line-height: 1.15; color: {FG}">{heading}</h1>
 </header>
 {body}
@@ -113,175 +113,116 @@ def m(x, sign=""):
     s = f"{abs(x):,}".replace(",", N)
     return f"{sign}{s}"
 
+
+def info():
+    return f'<button type="button" aria-label="Explication" style="width: 28px; height: 28px; border-radius: 999px; border: 1px solid {BORDER}; background: {CARD}; color: {MUTED}; font: 700 13px Georgia, serif; flex-shrink: 0">i</button>'
+def scard(title, body, right=""):
+    return f"""<section style="background: {CARD}; border: 1px solid {BORDER}; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 15px; font-weight: 700">{title}</h2>{right}</div>
+{body}
+</section>"""
+def big(v, sub, tone=FG, size=36):
+    return f'<div><span style="{NUM}; font-size: {size}px; font-weight: 500; color: {tone}">{v}</span><div style="font-size: 13px; color: {MUTED}">{sub}</div></div>'
+def chip(label, v, tone=FG):
+    return f'<div style="background: {BG}; border-radius: 12px; padding: 10px 12px"><div style="font-size: 12px; color: {MUTED}">{label}</div><div style="{NUM}; font-size: 20px; color: {tone}">{v}</div></div>'
+def todo(text, tone):
+    return f'<a href="#" style="border-top: 1px solid {BORDER}; min-height: 48px; display: flex; align-items: center; gap: 10px; text-decoration: none; color: {FG}"><span style="width: 10px; height: 10px; border-radius: 999px; background: {tone}; flex-shrink: 0"></span><span style="flex: 1; font-size: 14px; font-weight: 600">{text}</span><span aria-hidden="true" style="color: {MUTED}; font-size: 18px">›</span></a>'
+def tag(text, color, bg):
+    return f'<span style="font-size: 12px; font-weight: 700; color: {color}; background: {bg}; border-radius: 999px; padding: 4px 10px; white-space: nowrap">{text}</span>'
+GOOD=(PRIMARY,"#DCEBE8"); BAD=("#FFFFFF",DANGER); MID=(WARN,"#F6E7C8")
+
 # ---------- Accueil
 vals=[23480,22860,30675,29605,28985,28365,27745,27125,16605,15985,15365,14745,14125,13205,12585]
-pts=" ".join(f"{10+i*23},{round(110-v/35000*100,1)}" for i,v in enumerate(vals))
-chart=f'''<svg role="img" aria-label="Courbe de trésorerie du 2 au 16 décembre : de 23 480 ce matin à 12 585 au plus bas le 16 décembre" width="342" height="126" viewBox="0 0 342 126" style="display: block">
-<line x1="10" y1="110" x2="332" y2="110" stroke="{BORDER}" stroke-width="1"></line>
+pts=" ".join(f"{10+i*23},{round(100-v/35000*90,1)}" for i,v in enumerate(vals))
+chart=f"""<svg role="img" aria-label="Trésorerie du 2 au 16 décembre, de 23 480 à 12 585" width="342" height="112" viewBox="0 0 342 112" style="display: block">
+<line x1="10" y1="100" x2="332" y2="100" stroke="{BORDER}" stroke-width="1"></line>
 <polyline points="{pts}" fill="none" stroke="{PRIMARY}" stroke-width="2.5" stroke-linejoin="round"></polyline>
-<circle cx="10" cy="{round(110-23480/35000*100,1)}" r="4" fill="{PRIMARY}"></circle>
-<circle cx="332" cy="{round(110-12585/35000*100,1)}" r="5" fill="{ACCENT}" stroke="{FG}" stroke-width="1.5"></circle>
-<text x="10" y="124" font-size="11" fill="{MUTED}" font-family="DM Sans, sans-serif">2 déc</text>
-<text x="300" y="124" font-size="11" fill="{MUTED}" font-family="DM Sans, sans-serif">16 déc</text>
-</svg>'''
-
-home = "\n".join([
-card("Mon argent ce matin", f'''<div>
-<span style="{NUM}; font-size: 40px; font-weight: 500; color: {FG}">{m(23480)}</span>
-<p style="margin: 2px 0 0; font-size: 13px; color: {MUTED}">En banque {m(21930)} · en espèces {m(1550)}</p>
-</div>
-{grid2([stat("Chez les livreurs", m(12020), f"à recevoir · {m(14085)} encaissés, moins {m(2065)} de frais retenus", tone=FG),
-        stat("En cours de livraison", "34 colis", f"{m(8960)} si tout est livré · ≈ {m(6990)} à votre taux de 78 %")])}
-{note("Seul le premier montant est de l'argent disponible. Les deux autres ne sont jamais ajoutés au solde : ils deviennent de l'argent seulement quand le livreur reverse.")}''',
-     sub="L'argent réellement disponible, séparé de celui qui est encore en route."),
-card("Hier, mardi 1er décembre", grid2([stat("Commandes reçues","15"), stat("Colis livrés","9", f"{m(2051)} encaissés par les livreurs"), stat("Retours","2", "colis refusés"), stat("Publicité", m(640), "dépensés")])),
-card("À faire en priorité", "\n".join([
-  action("1","Livreur B : reversement en retard de 5 jours", f"{m(3585)} attendus le 27 novembre pour 18 colis livrés.", "Relancer le livreur", DANGER),
-  action("2","Sac tressé : chaque vente vous coûte 9", "La pub coûte 158 par commande livrée, alors que le produit ne peut pas en supporter plus de 149.", "Voir le produit", DANGER),
-  action("3","Coffret cadeau : rupture dans ≈ 12 jours", f"11 en stock. Un réassort de 40 coffrets coûterait {m(7600)}.", "Préparer un réassort", WARN),
-  action("4","20 commandes confirmées pas encore expédiées", "Chaque jour d'attente augmente le risque de refus à la livraison.", "Voir les commandes", PRIMARY),
-])),
-card("Ce que la boutique gagne · 30 derniers jours", "\n".join([
-  row("Ventes livrées et payées", m(58802), bold=True, sub="238 commandes livrées (pas les commandes passées)", line=False),
-  row("Marchandise vendue", m(20474,"−")),
-  row("Livraison et retours", m(11730,"−"), sub="y compris les colis refusés"),
-  row("Publicité", m(18800,"−")),
-  row("Marge sur produits", m(7798), bold=True),
-  row("Charges fixes", m(2150,"−"), sub="abonnement boutique, téléphone, emballages"),
-  row("Résultat estimé avant prélèvements", m(5648), tone=SUCCESS, bold=True, sub="impôts et cotisations non configurés"),
-])),
-card("Ma trésorerie · 14 prochains jours", f'''{chart}
-<div style="display: flex; justify-content: space-between; gap: 12px">
-<div><span style="font-size: 12px; color: {MUTED}">Ce matin</span><br><span style="{NUM}; font-size: 20px">{m(23480)}</span></div>
-<div style="text-align: right"><span style="font-size: 12px; color: {MUTED}">Point le plus bas · 16 déc</span><br><span style="{NUM}; font-size: 20px">{m(12585)}</span></div>
-</div>
-{row("4 déc · Livreur A reverse", m(8435,"+"), tone=SUCCESS)}
-{row("5 déc · Abonnement boutique", m(450,"−"))}
-{row("10 déc · Réassort sérum (fournisseur)", m(9900,"−"))}
-{row("15 déc · Téléphone et internet", m(300,"−"))}
-{row("Chaque jour · Budget pub", m(620,"−"))}
-{note("Scénario prudent : sans nouvelles ventes, et sans le reversement en retard du Livreur B.")}'''),
+<circle cx="332" cy="{round(100-12585/35000*90,1)}" r="5" fill="{ACCENT}" stroke="{FG}" stroke-width="1.5"></circle>
+<text x="10" y="111" font-size="11" fill="{MUTED}" font-family="DM Sans, sans-serif">Auj.</text>
+<text x="300" y="111" font-size="11" fill="{MUTED}" font-family="DM Sans, sans-serif">16 déc</text>
+</svg>"""
+home="\n".join([
+scard("Mon argent", big(m(23480),"en banque et en caisse") + grid2([chip("Chez les livreurs", m(12020)), chip("En route","34 colis")]), info()),
+scard("Hier", grid2([chip("Commandes","15"), chip("Livrées","9"), chip("Retours","2", DANGER), chip("Pub", m(640))])),
+scard("À faire", "\n".join([todo("Relancer Livreur B · 5 j de retard", DANGER), todo("Couper la pub Sac · Meta", DANGER), todo("Commander des coffrets", WARN), todo("Expédier 20 commandes", PRIMARY)])),
+scard("Gagné · 30 jours", big(m(5648),"avant impôts et cotisations", SUCCESS) + "\n" + row("Ventes livrées", m(58802), line=False) + row("Marchandise", m(20474,"−")) + row("Livraison et retours", m(11730,"−")) + row("Pub", m(18800,"−")) + row("Charges fixes", m(2150,"−")), info()),
+scard("Trésorerie · 14 jours", chart + grid2([chip("Aujourd'hui", m(23480)), chip("Plus bas · 16 déc", m(12585), WARN)]), info()),
 ])
 
 # ---------- Commandes
-funnel = [("Commandes reçues",420,100,""),("Confirmées par téléphone",360,86,"86 %"),("Expédiées",340,81,""),("Livrées et payées",238,57,"57 %")]
-fun=[]
-for label,n,pct,tag in funnel:
-    fun.append(f'''<div style="display: flex; flex-direction: column; gap: 4px">
-<div style="display: flex; justify-content: space-between; font-size: 14px"><span>{label}</span><span style="{NUM}; font-size: 16px">{n}</span></div>
-<div style="height: 10px; background: {BG}; border-radius: 999px"><div style="height: 10px; width: {pct}%; background: {PRIMARY}; border-radius: 999px"></div></div>
-</div>''')
-def livreur(name, amount, fees, colis, period, due, status, late):
-    b = badge(status, "#FFFFFF" if late else PRIMARY, DANGER if late else "#DCEBE8")
-    btn = button("Relancer", primary=True) if late else ""
-    return f'''<div style="border-top: 1px solid {BORDER}; padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 15px; font-weight: 700">{name}</span>{b}</div>
-{row("Encaissé auprès des clients", m(amount), sub=f"{colis} colis livrés {period}", line=False)}
-{row("Frais de livraison retenus", m(fees,"−"))}
-{row("Reversement attendu", m(amount-fees), bold=True, sub=due)}
-{btn}
-</div>'''
-cmd = "\n".join([
-card("Le parcours de mes commandes · 30 derniers jours", "\n".join(fun) + "\n" + grid2([stat("Encore en route","34","colis"),stat("Retournées","68","colis refusés"),stat("Annulées avant envoi","60","injoignables ou annulées"),stat("En préparation","20","confirmées, pas expédiées")]) + "\n" +
-     note("Taux de livraison : 238 livrées sur 306 colis arrivés au bout = 78 %. Sur 100 commandes reçues, 57 deviennent de l'argent."),
-     sub="Une commande n'est une vente qu'une fois livrée et payée."),
-card("Argent chez les livreurs", livreur("Livreur A", 9870, 1435, 41, "du 24 au 30 nov.", "prévu jeudi 4 décembre", "À venir", False) + "\n" + livreur("Livreur B", 4215, 630, 18, "du 17 au 21 nov.", "prévu le 27 novembre", "En retard de 5 jours", True) + "\n" +
-     note("Cet argent est à vous, mais il n'est pas encore sur votre compte : il n'entre dans votre solde que le jour du reversement."),
-     sub=f"Total à recevoir : {m(12020)}"),
-card("Ce que coûtent les retours · 30 derniers jours", "\n".join([
-  row("Colis retournés", "68", line=False),
-  row("Livraison aller payée pour rien", m(2380,"−"), sub="68 × 35"),
-  row("Frais de retour", m(1020,"−"), sub="68 × 15"),
-  row("Coût total des retours", m(3400,"−"), bold=True, tone=DANGER),
-  note("Produit le plus retourné : Sac tressé, 26 retours sur 78 envois (33 %). La marchandise retournée est remise en stock."),
-])),
+def bar(label, n, pct):
+    return f"""<div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; justify-content: space-between; font-size: 14px"><span>{label}</span><span style="{NUM}; font-size: 16px">{n}</span></div><div style="height: 10px; background: {BG}; border-radius: 999px"><div style="height: 10px; width: {pct}%; background: {PRIMARY}; border-radius: 999px"></div></div></div>"""
+def liv(name, v, due, t):
+    return f'<div style="border-top: 1px solid {BORDER}; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px"><div><div style="font-size: 14px; font-weight: 700">{name}</div><div style="font-size: 12px; color: {MUTED}">{due}</div></div><div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span style="{NUM}; font-size: 18px">{m(v)}</span>{tag(*t)}</div></div>'
+cmd="\n".join([
+scard("Commandes · 30 jours", "\n".join([bar("Reçues",420,100), bar("Confirmées",360,86), bar("Expédiées",340,81), bar("Livrées et payées",238,57)]) + grid2([chip("Taux de livraison","78 %"), chip("Retours","68", DANGER)]), info()),
+scard("Chez les livreurs", big(m(12020),"à recevoir, frais déduits", size=30) + liv("Livreur A",8435,"prévu jeudi 4 déc",("À venir",)+GOOD) + liv("Livreur B",3585,"prévu le 27 nov",("5 j de retard",)+BAD) + button("Relancer Livreur B", True), info()),
+scard("Retours · 30 jours", grid2([chip("Coût des retours", m(3400), DANGER), chip("Le plus retourné","Sac · 33 %")]), info()),
 ])
 
 # ---------- Produits
-def prod(name, price, liv, ret, pct, cogs, ship, pub, reste, total, flag=None):
+def prod(name, price, reste, total, flag):
     tone = DANGER if reste < 0 else SUCCESS
-    b = badge(flag[0], flag[1], flag[2]) if flag else ""
-    return card(f"{name}", f'''<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 13px; color: {MUTED}">Prix {price} · {liv} livrées · {ret} retours ({pct} %)</span>{b}</div>
-<div style="font-size: 12px; font-weight: 700; color: {MUTED}; text-transform: uppercase; letter-spacing: 0.04em">Pour une commande livrée</div>
-{row("Prix de vente", m(price), line=False)}
-{row("Marchandise", m(cogs,"−"))}
-{row("Livraison et retours", m(ship,"−"))}
-{row("Publicité", m(pub,"−"))}
-{row("Il vous reste", m(reste, "−" if reste<0 else ""), tone=tone, bold=True)}
-{row("Sur 30 jours", m(total, "−" if total<0 else ""), tone=tone, sub=f"{liv} commandes livrées")}''')
-prods = "\n".join([
-  note("Ce que rapporte vraiment chaque produit, une fois payés la marchandise, la livraison (y compris celle des colis refusés) et la publicité. Arrondi à l'unité."),
-  prod("Sac tressé",349,52,26,33,140,60,158,-9,-452,("Perd de l'argent","#FFFFFF",DANGER)),
-  prod("Coffret cadeau",449,28,12,30,190,56,111,92,2572,("Le plus rentable par vente",PRIMARY,"#DCEBE8")),
-  prod("Sérum éclat",199,110,22,17,55,45,56,43,4690,("Rapporte le plus au total",PRIMARY,"#DCEBE8")),
-  prod("Bougie parfumée",129,48,8,14,38,43,27,21,988),
-  card("Total des produits", row("Marge sur produits · 30 jours", m(7798), bold=True, tone=SUCCESS, line=False) + note("Les charges fixes ne sont pas réparties par produit : elles sont déduites sur l'accueil.")),
+    return f"""<div style="border-top: 1px solid {BORDER}; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 700">{name}</span>{tag(*flag) if flag else ""}</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<div><div style="font-size: 12px; color: {MUTED}">Prix</div><div style="{NUM}; font-size: 18px">{price}</div></div>
+<div><div style="font-size: 12px; color: {MUTED}">Reste / vente</div><div style="{NUM}; font-size: 18px; color: {tone}">{m(reste, "−" if reste<0 else "")}</div></div>
+<div><div style="font-size: 12px; color: {MUTED}">30 jours</div><div style="{NUM}; font-size: 18px; color: {tone}">{m(total, "−" if total<0 else "")}</div></div>
+</div></div>"""
+def detail(name):
+    return scard(f"Détail · {name}", "\n".join([row("Prix", m(349), line=False), row("Marchandise", m(140,"−")), row("Livraison et retours", m(60,"−")), row("Pub", m(158,"−")), row("Reste par vente", m(9,"−"), tone=DANGER, bold=True)]))
+prods="\n".join([
+scard("Mes produits · 30 jours", big(m(7798),"de marge sur les produits", SUCCESS, 30) + "\n".join([prod("Sac tressé",349,-9,-452,("Perd de l'argent",)+BAD), prod("Coffret cadeau",449,92,2572,("Top par vente",)+GOOD), prod("Sérum éclat",199,43,4690,("Top total",)+GOOD), prod("Bougie parfumée",129,21,988,None)]), info()),
+detail("Sac tressé"),
 ])
 
 # ---------- Pub
-def pubrow(name, spent, cost, cap):
-    over = cost > cap
-    width = min(100, round(cost / 210 * 100))
-    capx = round(cap / 210 * 100)
-    tone = DANGER if over else PRIMARY
-    msg = f"Dépasse le plafond de {cost-cap} par vente" if over else f"Marge de sécurité : {cap-cost} par vente"
-    return f'''<div style="border-top: 1px solid {BORDER}; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
-<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 700">{name}</span><span style="{NUM}">{m(spent)} dépensés</span></div>
-<div style="position: relative; height: 12px; background: {BG}; border-radius: 999px"><div style="height: 12px; width: {width}%; background: {tone}; border-radius: 999px"></div><div style="position: absolute; top: -3px; left: {capx}%; width: 2px; height: 18px; background: {FG}"></div></div>
-<div style="display: flex; justify-content: space-between; font-size: 12.5px; color: {MUTED}"><span>Coût par livrée : <strong style="color: {tone}">{cost}</strong> · plafond {cap}</span></div>
-<span style="font-size: 12.5px; font-weight: 600; color: {tone}">{msg}</span>
-</div>'''
-pub = "\n".join([
-card("Publicité · 30 derniers jours", grid2([stat("Dépensé", m(18800), "hier : 640"), stat("Ventes livrées", m(58802), "238 commandes")]) + "\n" +
-  f'''<div style="background: #DCEBE8; border-radius: 12px; padding: 12px">
-<span style="font-size: 13px; color: {FG}">Pour 1 MAD de pub, vous avez encaissé</span><br><span style="{NUM}; font-size: 26px; color: {PRIMARY}">3,13 MAD</span><span style="font-size: 13px; color: {FG}"> de ventes livrées</span>
-</div>''' + "\n" + grid2([stat("Coût par commande reçue","45","ce que montre la plateforme"), stat("Coût par commande livrée","79","ce qui compte vraiment", tone=DANGER)]) + "\n" +
-  note("Les plateformes comptent les commandes passées. Boussole compte les commandes livrées et payées : environ 4 sur 10 n'aboutissent pas.")),
-card("Jusqu'où pouvez-vous payer la pub ?", "\n".join([
-  pubrow("Sac tressé",8200,158,149),
-  pubrow("Coffret cadeau",3100,111,203),
-  pubrow("Sérum éclat",6200,56,99),
-  pubrow("Bougie parfumée",1300,27,48),
-  note("Plafond = prix − marchandise − livraison et retours. Au-delà, chaque vente fait perdre de l'argent. Le trait noir marque le plafond."),
-]), sub="Coût de pub par commande livrée, comparé au plafond de chaque produit."),
-card("Budget prévu", row("Budget pub par jour", m(620), line=False) + row("Sur les 14 prochains jours", m(8680,"−"), sub="déjà compté dans la trésorerie de l'accueil")),
+weeks=[("S1",88),("S2",82),("S3",77),("S4",70)]
+wk="".join(f'<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1"><span style="{NUM}; font-size: 14px">{v}</span><div style="width: 34px; height: {v}px; background: {PRIMARY}; border-radius: 8px 8px 0 0"></div><span style="font-size: 12px; color: {MUTED}">{w}</span></div>' for w,v in weeks)
+def plat(name, spent, cpl):
+    return f'<div style="border-top: 1px solid {BORDER}; padding-top: 10px; display: flex; justify-content: space-between; align-items: center"><span style="font-size: 14px; font-weight: 700">{name}</span><span style="font-size: 13px; color: {MUTED}"><span style="{NUM}; font-size: 16px; color: {FG}">{m(spent)}</span> · {cpl} / livrée</span></div>'
+def camp(name, plat_, spent, liv_, cpl, cap, verdict):
+    pct=min(100, round(cpl/210*100)); capx=round(cap/210*100); over=cpl>cap
+    return f"""<div style="border-top: 1px solid {BORDER}; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><div><div style="font-size: 14px; font-weight: 700">{name}</div><div style="font-size: 12px; color: {MUTED}">{plat_} · {m(spent)} · {liv_} livrées</div></div>{tag(*verdict)}</div>
+<div style="position: relative; height: 10px; background: {BG}; border-radius: 999px"><div style="height: 10px; width: {pct}%; background: {DANGER if over else PRIMARY}; border-radius: 999px"></div><div style="position: absolute; top: -4px; left: {capx}%; width: 2px; height: 18px; background: {FG}"></div></div>
+<div style="font-size: 12px; color: {MUTED}">{cpl} par livrée · limite {cap}</div>
+</div>"""
+UP=("Augmenter",)+GOOD; KEEP=("Garder",FG,"#ECE5D8"); WATCH=("Surveiller",)+MID; CUT=("Couper",)+BAD
+pub="\n".join([
+scard("Pub · 30 jours", grid2([chip("Dépensé", m(18800)), chip("Coût par livrée","79", WARN), chip("Rapporte","× 3,13"), chip("Hier", m(640))]), info()),
+scard("Coût par livrée · par semaine", f'<div style="display: flex; align-items: flex-end; gap: 8px; height: 124px">{wk}</div>', tag("−20 %", *GOOD)),
+scard("Par plateforme", plat("Meta (Facebook, Instagram)",14400,76) + plat("TikTok",4400,92)),
+scard("Mes campagnes", "\n".join([
+  camp("Sac · vidéo","Meta",5600,32,175,149,CUT),
+  camp("Sac · TikTok","TikTok",2600,20,130,149,WATCH),
+  camp("Sérum · avis clients","Meta",4400,82,54,99,UP),
+  camp("Coffret · fêtes","Meta",3100,28,111,203,UP),
+  camp("Sérum · TikTok","TikTok",1800,28,64,99,KEEP),
+  camp("Bougie · carrousel","Meta",1300,48,27,48,KEEP),
+]), info()),
+scard("Paiement des pubs", row("Facturé en", "USD", line=False) + row("Taux utilisé", "le vôtre") + row("Frais de carte", "à saisir"), info()),
 ])
 
 # ---------- Stock
-def stock(name, qty, val, days, sub, flag=None):
-    b = badge(flag[0], flag[1], flag[2]) if flag else ""
-    return f'''<div style="border-top: 1px solid {BORDER}; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 700">{name}</span>{b}</div>
+def stk(name, qty, val, days, flag):
+    return f"""<div style="border-top: 1px solid {BORDER}; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 700">{name}</span>{tag(*flag) if flag else ""}</div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
-<div><span style="font-size: 12px; color: {MUTED}">En stock</span><br><span style="{NUM}; font-size: 18px">{qty}</span></div>
-<div><span style="font-size: 12px; color: {MUTED}">Valeur</span><br><span style="{NUM}; font-size: 18px">{m(val)}</span></div>
-<div><span style="font-size: 12px; color: {MUTED}">Il reste</span><br><span style="{NUM}; font-size: 18px">≈ {days} j</span></div>
-</div>
-<span style="font-size: 13px; color: {MUTED}; line-height: 1.4">{sub}</span>
-</div>'''
-stk = "\n".join([
-card("Argent immobilisé dans le stock", f'''<div><span style="{NUM}; font-size: 36px">{m(23470)}</span>
-<p style="margin: 2px 0 0; font-size: 13px; color: {MUTED}">au prix d'achat · 290 articles</p></div>
-{note("Ce n'est ni de l'argent disponible, ni un bénéfice : c'est de l'argent qui attend d'être vendu.")}'''),
-card("Par produit", "\n".join([
-  stock("Coffret cadeau",11,2090,12,"Rupture vers le 14 décembre au rythme actuel.",("Bientôt en rupture","#FFFFFF",DANGER)),
-  stock("Sérum éclat",64,3520,17,f"Réassort de 180 déjà commandé : {m(9900)} à payer le 10 décembre."),
-  stock("Sac tressé",95,13300,55,"Plus de la moitié de la valeur du stock, sur un produit qui perd de l'argent.",("Stock qui dort",WARN,"#F6E7C8")),
-  stock("Bougie parfumée",120,4560,75,"Assez pour plus de deux mois."),
-  note("« Il reste » : au rythme des commandes livrées des 30 derniers jours. Les retours sont remis en stock."),
-])),
-card("Simuler un réassort", f'''{row("40 coffrets cadeau × 190", m(7600,"−"), line=False)}
-{row("Point le plus bas actuel · 16 déc", m(12585))}
-{row("Point le plus bas avec ce réassort", m(4985), bold=True, tone=WARN)}
-{note("Payé avant le 16 décembre, ce réassort reste possible sans découvert, même sans nouvelles ventes.")}
-{button("Ajouter ce réassort aux prévisions", primary=True)}''', border=ACCENT),
+<div><div style="font-size: 12px; color: {MUTED}">En stock</div><div style="{NUM}; font-size: 18px">{qty}</div></div>
+<div><div style="font-size: 12px; color: {MUTED}">Valeur</div><div style="{NUM}; font-size: 18px">{m(val)}</div></div>
+<div><div style="font-size: 12px; color: {MUTED}">Reste</div><div style="{NUM}; font-size: 18px">≈ {days} j</div></div>
+</div></div>"""
+stock_="\n".join([
+scard("Stock", big(m(23470),"immobilisés · 290 articles") + "\n".join([stk("Coffret cadeau",11,2090,12,("Rupture ≈ 14 déc",)+BAD), stk("Sérum éclat",64,3520,17,("Réassort commandé",)+GOOD), stk("Sac tressé",95,13300,55,("Stock qui dort",)+MID), stk("Bougie parfumée",120,4560,75,None)]), info()),
+scard("Simuler un réassort", row("40 coffrets", m(7600,"−"), line=False) + row("Plus bas après achat", m(4985), tone=WARN, bold=True) + button("Ajouter aux prévisions", True)),
 ])
-
-files = [("Main.dc.html","Accueil e-commerce","Bonjour. Voici votre boutique ce matin.",home,2330),
-         ("Commandes.dc.html","Commandes et livraisons","Commandes et livraisons",cmd,1640),
-         ("Produits.dc.html","Marge par produit","Ce que rapporte chaque produit",prods,2140),
-         ("Pub.dc.html","Publicité","Publicité",pub,1480),
-         ("Stock.dc.html","Stock","Stock",stk,1420)]
+files = [("Main.dc.html","Accueil e-commerce","Ce matin",home,1560),
+         ("Commandes.dc.html","Commandes et livraisons","Commandes",cmd,1180),
+         ("Produits.dc.html","Marge par produit","Produits",prods,1060),
+         ("Pub.dc.html","Publicité","Publicité",pub,1900),
+         ("Stock.dc.html","Stock","Stock",stock_,980)]
 boards={}; order=[]
 x=0
 for f,t,hd,b,h in files:
