@@ -1,117 +1,77 @@
-# Boussole : audit et plan de refonte
+# Boussole : état du projet et plan
 
-> **Mise à jour :** Boussole ne dépend plus de Lovable. La démo a été reconstruite comme une application indépendante (Vite + React), branchée sur le moteur ci-dessous. Les sections 4 et 5 sont remplacées par la feuille de route de la démo en fin de document.
+> Mis à jour le 2 décembre 2026. Le résumé des décisions et de la stratégie est dans `CLAUDE.md` à la racine.
 
-## 1. Ce qui a été audité
+## 1. D'où vient le projet
 
-Je n'ai reçu qu'un seul fichier de l'application Lovable : la page d'accueil `src/routes/index.tsx`. Les fichiers suivants **n'ont pas été transmis**, donc ils n'ont pas pu être audités :
+Boussole a d'abord été prototypé sur Lovable. Un audit de la page d'accueil Lovable avait relevé ces problèmes :
 
-- `src/components/finance/DemoApp.tsx`, avec ses calculs, ses onglets, sa saisie et son état ;
-- `src/components/finance/Logo.tsx` ;
-- les styles (`paper-grain`, `bg-ink`, `font-num`, etc.) et la configuration Tailwind.
-
-Les points ci-dessous sur la démo sont donc **déduits des textes de la page d'accueil**, pas vérifiés dans son code.
-
-## 2. Constats
-
-| Sujet | Constat | Gravité |
+| Sujet | Constat de départ | Corrigé |
 |---|---|---|
-| Devise | « Dhs » est écrit en dur (aperçu, pied de page « Montants en dirhams »). | Bloquant pour un public international |
-| Aperçu du hero | Les chiffres (1 015, 680, 1 575) sont saisis à la main, sans lien avec la démo. | Contraire à l'exigence « montrer les fonctionnalités réelles » |
-| « Après règlements » | 1 015 + 680 = 1 695, pas 1 575. Le montant mélange encaissements et paiements sans chronologie. | Calcul trompeur |
-| Trésorerie | Promesse « ce qu'il restera une fois tout réglé » : c'est un solde final, pas une prévision jour par jour. | À remplacer (Phase 1) |
-| Résultat | « Ce qui reste vraiment pour vous » sans prélèvements configurés : le libellé est inexact. | À corriger |
-| « Mois que vous tenez sans vente » | Méthode non affichée ; les mois vides risquent d'être comptés comme zéro. | À corriger |
-| Positionnement | Bon ton et identité visuelle à conserver. Il manque ce que Boussole ne remplace pas. | Amélioration |
+| Devise | « Dhs » écrit en dur | ✅ devise principale libre, montants gardés dans leur devise d'origine |
+| Aperçu de la page d'accueil | Chiffres saisis à la main, sans lien avec la démo | ✅ la page de présentation n'affiche plus de faux chiffres ; elle renvoie vers l'application |
+| « Après règlements » | 1 015 + 680 = 1 695, pas 1 575 : encaissements et paiements mélangés sans chronologie | ✅ trésorerie calculée jour par jour |
+| Trésorerie | Un solde final, pas une prévision jour par jour | ✅ prévision chronologique, point le plus bas, premier jour négatif |
+| Résultat | « Ce qui reste vraiment pour vous » sans prélèvements configurés | ✅ « Résultat estimé avant prélèvements » tant qu'ils ne sont pas configurés |
+| « Mois que vous tenez sans vente » | Méthode cachée, mois vides comptés comme zéro | ✅ mois vides exclus, méthode affichée |
+| Positionnement | Manquait ce que Boussole ne remplace pas | ✅ section « Ce que Boussole fait / ne remplace pas » |
 
-## 3. Ce qui a été fait (sur la branche `claude/github-link-correction-9hdmlj`)
+Le projet a ensuite **quitté Lovable** : c'est maintenant une application indépendante (Vite + React + TypeScript + Tailwind), sans serveur.
 
-### Phase 1 : fiabilité financière (moteur de calcul livré et testé)
+## 2. Le moteur de calcul (`src/lib/finance/`)
 
-Le moteur `src/lib/finance/` est fait de fonctions pures, sans interface, réutilisables par `DemoApp` et par la future application.
+Fonctions pures, sans interface, réutilisables telles quelles par une future version en ligne.
 
-| Exigence | Fichier | Testé |
-|---|---|---|
-| Trésorerie chronologique jour par jour, minimum, premier jour négatif, alerte rédigée | `forecast.ts` | ✅ (exemple du cahier des charges reproduit à l'identique) |
-| Scénario standard / prudent, retards simulés, dépense exceptionnelle, variation de CA, taux de change de simulation | `forecast.ts` | ✅ |
-| Statut de règlement + statut d'échéance + libellé combiné | `invoices.ts` | ✅ |
-| Paiements partiels, trop-perçus contrôlés, remboursements, doublons | `invoices.ts` | ✅ |
-| Solde = solde initial + mouvements **postérieurs** à sa date (pas de double comptage) | `cash.ts` | ✅ |
-| Flux réels : exploitation / investissement / financement, transferts neutres | `cash.ts` | ✅ |
-| Rentabilité séparée de la trésorerie, prorata des prestations sur plusieurs mois, amortissements, intérêts d'emprunt, écarts de change | `profitability.ts` | ✅ |
-| Prélèvements seulement s'ils sont configurés, avec leur source ; sinon « Résultat estimé avant prélèvements » | `profitability.ts` | ✅ |
-| Devise principale libre, taux jamais inventés, montants d'origine conservés | `money.ts`, `fx.ts` | ✅ |
-| Changement de devise principale : aperçu, confirmation, historique des taux | `base-currency.ts` | ✅ |
-| CA moyen sans compter les mois vides comme zéro ; autonomie (2 métriques) ; CA minimum avec hypothèses affichées | `indicators.ts` | ✅ |
-| Actions prioritaires classées par urgence puis par montant | `indicators.ts` | ⚠️ codé, pas encore testé unitairement |
-| Récurrences, modification ponctuelle d'une occurrence | `recurrence.ts` | ✅ |
-| Démo cohérente : paiement partiel, retard, facture en USD, récurrences, achat exceptionnel, découvert temporaire malgré un mois rentable, taux de démo marqués comme fictifs | `demo-data.ts` | ✅ |
+| Exigence | Fichier |
+|---|---|
+| Trésorerie chronologique jour par jour, point le plus bas (partant du solde réel du matin), premier jour négatif, alerte rédigée | `forecast.ts` |
+| Scénarios standard / prudent, retards simulés, dépense exceptionnelle, nouveau contrat, baisse des encaissements, taux de simulation | `forecast.ts` |
+| Statut de règlement + statut d'échéance + libellé combiné ; paiements partiels, trop-perçus contrôlés, remboursements, doublons | `invoices.ts` |
+| Solde de départ = solde **du matin** de sa date ; seuls les mouvements à partir de cette date s'ajoutent (pas de double comptage) | `cash.ts` |
+| Flux réels : exploitation / investissement / financement ; transferts neutres | `cash.ts` |
+| Rentabilité séparée de la trésorerie : prorata sur plusieurs mois, amortissements, intérêts d'emprunt, écarts de change | `profitability.ts` |
+| Impôts et cotisations : seulement s'ils sont configurés (taux + source), payés mensuellement, trimestriellement ou annuellement | `levies.ts`, `profitability.ts` |
+| Devise principale libre, taux jamais inventés, montant sans taux signalé | `money.ts`, `fx.ts` |
+| Changement de devise principale : aperçu, confirmation, historique des taux | `base-currency.ts` |
+| CA moyen sans mois vides, autonomie, CA minimum avec hypothèses ; actions prioritaires | `indicators.ts` |
+| Récurrences : confirmation (« Oui, c'est fait »), modification d'une occurrence ou de toute la série | `recurrence.ts` |
+| Catégories par défaut et personnalisées (obligatoires pour les dépenses) | `categories.ts` |
+| Configuration initiale et migration des données enregistrées (champ `version`) | `setup.ts` |
+| Exemple fictif cohérent (taux marqués « fictif ») | `demo-data.ts` |
 
-Les 21 cas de test exigés, plus 10 contrôles complémentaires, sont dans `src/lib/finance/__tests__/scenarios.test.ts`. Résultat : `npm test` donne **31/31 réussis**.
+### Tests : `npm test` → **43 / 43 réussis**
 
-### Page d'accueil
+- `scenarios.test.ts` (37 tests) : l'exemple du cahier des charges, les **21 cas obligatoires**, des garde-fous complémentaires, la démo, le démarrage à vide, la saisie le jour de la configuration, la migration des anciennes données, les impôts périodiques.
+- `cas-ecole.test.ts` (6 tests) : le **cas d'école « Studio Nour »**, 25 opérations en 8 étapes rejouées comme dans l'interface, avec les montants attendus (trésorerie, prévisions, scénario prudent, simulation, rentabilité, budgets, corrections, actions prioritaires). Ces montants doivent rester identiques à ceux du document « Studio Nour ».
 
-`src/routes/index.tsx` a été réécrit :
+## 3. L'application (livrée)
 
-- la devise n'est plus imposée ;
-- l'aperçu est **calculé par le moteur** sur la démo ;
-- les trois bénéfices du positionnement sont présentés ;
-- une section « Ce que Boussole fait / ne remplace pas » a été ajoutée ;
-- les libellés sont exacts.
+Deux pages : la **présentation** (`src/pages/Landing.tsx`) et l'**application** en plein écran (`src/pages/AppPage.tsx`, adresse `#app`).
 
-Elle n'a pas encore été vérifiée dans le projet Lovable (voir la section 5).
+L'application contient :
+- **Configuration initiale** : devise principale, comptes avec un solde de départ daté (on peut partir du 1er du mois et tout ressaisir).
+- **Accueil** : argent disponible (et ce qu'il restera après les charges prévues à 30 jours), ce qui m'attend, à faire en priorité, ce que l'activité gagne.
+- **Trésorerie** : graphique jour par jour (7 / 30 / 90 jours / personnalisé), scénarios standard et prudent, simulations.
+- **Factures et dépenses** : voir, modifier, supprimer ; paiements partiels, paiement modifiable, retour à « non payée » ; filtre par catégorie.
+- **Rentabilité** mois par mois, avec les repères de dirigeant et l'échéancier des impôts et cotisations.
+- **Budgets** (seuils réglables), **Récurrences** (confirmation, modification ponctuelle ou de la série), **Journal** (recherche, filtres par période, export CSV).
+- Bouton « + Ajouter », catégories avec « Nouvelle catégorie… », navigation en barre du bas sur mobile, guide animé (`Tour.tsx`).
+- **Sauvegarde** (`persist.ts`) : sur le compte Claude de la personne quand l'application est ouverte sur claude.ai, sinon dans le navigateur ; brouillons de formulaires conservés ; indicateur « Enregistré ».
+
+La version en ligne est un artefact Claude privé (voir `CLAUDE.md` pour l'adresse et la façon de publier). **Les vraies données de la fondatrice y sont enregistrées : ne jamais les effacer.**
 
 ## 4. Reste à faire
 
-### Phase 1 : brancher le moteur
+### Avant le partage public (2 à 3 semaines, voir `CLAUDE.md`)
 
-1. Remplacer les calculs internes de `DemoApp` par `@/lib/finance`.
-2. Ajouter à la démo un sélecteur de devise (`previewBaseCurrencyChange` puis `applyBaseCurrencyChange`).
+1. **Comptes Boussole** avec Supabase : connexion par e-mail ou Google, données synchronisées sur tous les appareils, chacun ne voit que ses données.
+2. **Import des données actuelles** depuis la démo (artefact Claude) vers le compte Boussole.
+3. **Hébergement** sur Cloudflare Pages ou Netlify, avec un nom de domaine.
+4. Politique de confidentialité, **export des données** de l'utilisateur, déclaration CNDP (loi 09-08, à faire vérifier par un professionnel).
 
-### Phase 2 : expérience quotidienne
+### Ensuite
 
-1. Écran d'accueil en 5 blocs, dans l'ordre :
-   1. argent disponible ;
-   2. ce qui m'attend (7 / 30 / 90 jours) ;
-   3. actions prioritaires ;
-   4. rentabilité du mois ;
-   5. tendances.
-2. Bouton flottant « + Ajouter » avec 5 choix et des formulaires courts. Les champs avancés sont repliés.
-3. Journal avec filtres, recherche, duplication et export CSV.
-4. Écran des récurrences et écran des budgets (seuils réglables, engagé / payé).
-5. Navigation mobile en barre du bas.
-6. États vides explicites. Aide contextuelle (infobulles avec le terme technique).
-
-### Phase 3 : pilotage avancé
-
-- Simulateur de scénarios dans l'interface (le moteur les gère déjà).
-- Import CSV avec rapprochement des doublons.
-- Justificatifs, rapports.
-- Source de taux de change externe, en affichant la source et la date.
-- Historique des modifications (journal d'audit).
-
-### Données et migration
-
-- Le schéma cible est `src/lib/finance/types.ts`.
-- Une migration est nécessaire si l'application actuelle stocke des données. Les montants existants seront considérés dans la devise saisie par l'utilisateur à la première ouverture : on la lui demande, sans jamais la déduire. Les opérations « payées » deviennent une facture + un paiement à la même date.
-- Pour cette migration, il me faut le code de stockage actuel.
-
-## 5. Pour continuer, j'ai besoin de
-
-1. **Tout le projet Lovable.** Dans Lovable, menu GitHub puis « Connect to GitHub » : Lovable pousse le projet complet dans un dépôt. Donnez-moi ensuite le nom de ce dépôt (ou copiez son contenu dans `nadamaa10-collab/Boussole`).
-2. **Une confirmation** que l'application ne stocke aujourd'hui aucune donnée d'utilisateur réel (démo seule), ou l'emplacement de ce stockage.
-
-## 6. Démo indépendante (livrée)
-
-La démo couvre :
-- **Accueil** en 4 blocs : argent disponible, ce qui m'attend, à faire en priorité, ce que l'activité gagne.
-- **Trésorerie** : graphique jour par jour (7 / 30 / 90 jours / personnalisé), scénarios standard et prudent, simulations (retard client, dépense exceptionnelle, nouveau contrat, baisse des encaissements, taux de change).
-- **Factures** : paiements partiels, modification de l'échéance et de la fiabilité.
-- **Rentabilité** : mois par mois, avec les repères de dirigeant.
-- **Budgets** (seuils réglables), **Récurrences** (confirmation, modification ponctuelle) et **Journal** (recherche, filtres, export CSV).
-- Bouton « + Ajouter » avec 5 opérations, choix de la devise de pilotage, navigation mobile en barre du bas.
-
-Prochaines étapes, après tes retours sur la démo :
-1. ajuster textes, chiffres et parcours ;
-2. compte utilisateur et sauvegarde des données (plateforme réelle) ;
-3. import CSV bancaire, justificatifs, source officielle de taux de change.
+- Offre gratuite limitée puis version payante (paiement : Paddle, Lemon Squeezy ou CMI ; Stripe à revérifier pour le Maroc).
+- Taux de change du jour automatique, avec la source et la date affichées (impossible dans l'artefact, possible sur son propre site).
+- Import de relevé bancaire CSV avec rapprochement des doublons.
+- Justificatifs, rapports, historique des modifications.

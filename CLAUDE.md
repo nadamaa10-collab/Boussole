@@ -16,7 +16,7 @@ Boussole est un outil de **pilotage financier** pour freelances, indépendants e
 Ce n'est pas un logiciel de comptabilité. La question à laquelle il répond chaque matin :
 « Voilà ce que j'ai, ce qui va entrer, ce qui va sortir, ce que mon activité gagne et ce que je dois surveiller. »
 
-Le cahier des charges complet (le « prompt Lovable ») est résumé dans `docs/AUDIT-ET-PLAN.md`.
+L'état du projet (audit de départ, moteur, tests, application livrée, reste à faire) est dans `docs/AUDIT-ET-PLAN.md`.
 Le projet a quitté Lovable : c'est maintenant une application indépendante.
 
 ### Principes non négociables (vérifiés par les tests)
