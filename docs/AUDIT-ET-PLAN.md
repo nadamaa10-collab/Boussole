@@ -39,9 +39,10 @@ Fonctions pures, sans interface, réutilisables telles quelles par une future ve
 | Configuration initiale et migration des données enregistrées (champ `version`) | `setup.ts` |
 | Exemple fictif cohérent (taux marqués « fictif ») | `demo-data.ts` |
 
-### Tests : `npm test` → **43 / 43 réussis**
+### Tests : `npm test` → **61 / 61 réussis**
 
 - `scenarios.test.ts` (37 tests) : l'exemple du cahier des charges, les **21 cas obligatoires**, des garde-fous complémentaires, la démo, le démarrage à vide, la saisie le jour de la configuration, la migration des anciennes données, les impôts périodiques.
+- `shop.test.ts` (18 tests) : le mode e-commerce (vente seulement à la livraison, reversements frais déduits, écarts, retours, stock, pub, exemple fictif identique à la maquette).
 - `cas-ecole.test.ts` (6 tests) : le **cas d'école « Studio Nour »**, 25 opérations en 8 étapes rejouées comme dans l'interface, avec les montants attendus (trésorerie, prévisions, scénario prudent, simulation, rentabilité, budgets, corrections, actions prioritaires). Ces montants doivent rester identiques à ceux du document « Studio Nour ».
 
 ## 3. L'application (livrée)
@@ -59,6 +60,15 @@ L'application contient :
 - **Sauvegarde** (`persist.ts`) : sur le compte Claude de la personne quand l'application est ouverte sur claude.ai, sinon dans le navigateur ; brouillons de formulaires conservés ; indicateur « Enregistré ».
 
 La version en ligne est un artefact Claude privé (voir `CLAUDE.md` pour l'adresse et la façon de publier). **Les vraies données de la fondatrice y sont enregistrées : ne jamais les effacer.**
+
+## 3 bis. Mode e-commerce (livré le 2 décembre 2026)
+
+- Choix « Prestations / E-commerce » à la configuration et dans les Paramètres.
+- **Accueil** : mon argent (comptes, chez les livreurs, en route), hier, à faire, gagné sur 30 jours, trésorerie 14 jours.
+- **Commandes** : parcours (reçues → livrées), taux de livraison, traitement par lots (confirmer, expédier, livrées, retournées), livreurs et reversements.
+- **Produits** : ce qu'il reste par vente livrée, limite de pub par produit.
+- **Pub** : coût par commande livrée, semaine par semaine, par plateforme et par campagne, avec un conseil ; pubs en devise étrangère avec le taux saisi.
+- **Stock** : argent immobilisé, rupture prévue, achats (sortie d'argent, pas une charge), simulation de réassort.
 
 ## 4. Reste à faire
 

@@ -34,7 +34,8 @@ Le projet a quitté Lovable : c'est maintenant une application indépendante.
 
 - Vite + React 18 + TypeScript + Tailwind 3. Aucune dépendance serveur.
 - `src/lib/finance/` : **moteur de calcul**, fonctions pures (factures, paiements, trésorerie, prévisions, rentabilité, devises, impôts, budgets, indicateurs).
-- `src/lib/finance/__tests__/` : 43 tests, dont les 21 scénarios du cahier des charges et le **cas d'école Studio Nour** (`cas-ecole.test.ts`).
+- `src/lib/finance/__tests__/` : 61 tests, dont les 21 scénarios du cahier des charges, le **cas d'école Studio Nour** (`cas-ecole.test.ts`) et le mode e-commerce (`shop.test.ts`).
+- Mode e-commerce : moteur `src/lib/finance/shop.ts` (commandes, livreurs, reversements, produits, pub, stock), `shop-actions.ts` (« À faire »), `shop-demo.ts` (exemple fictif identique à la maquette). Écrans dans `src/components/shop/`. Activé par `settings.activity = "ecommerce"` ; les données sont dans `data.shop`. Le moteur l'intègre dans la trésorerie (reversements), la rentabilité (ventes livrées, marchandise, livraison) et les prévisions (reversements attendus).
 - `src/pages/Landing.tsx` : page de présentation. `src/pages/AppPage.tsx` : l'application en plein écran.
 - `src/main.tsx` : deux pages par le hash. Par défaut la présentation, `#app` l'application.
 - `src/components/demo/` : l'interface de l'application (onglets, formulaires, guide animé `Tour.tsx`).
@@ -91,6 +92,8 @@ Pas encore fait (retours ou idées notés) :
 - Maquette v2 (allégée) : la pub montre le coût par commande livrée par semaine, par plateforme (Meta, TikTok), par campagne avec un verdict (Augmenter / Garder / Surveiller / Couper) comparé à la limite du produit, et la facturation en devise étrangère (taux saisi par l'utilisateur).
 - Besoins retenus : paiement à la livraison (argent chez les livreurs, frais retenus, retours), marge réelle par produit, publicité (coût par commande **livrée**, plafond par produit), stock (argent immobilisé, rupture).
 - Règles propres à l'e-commerce : une commande n'est une vente qu'une fois **livrée et payée** ; l'argent encaissé par un livreur n'entre dans la trésorerie qu'au **reversement** (moins ses frais) ; un colis refusé coûte quand même la livraison ; la valeur du stock n'est ni de la trésorerie ni un bénéfice.
+- **Construit le 2 décembre 2026** dans l'application : choix « Prestations / E-commerce » à la configuration et dans les Paramètres, exemple fictif e-commerce, onglets Commandes, Produits, Pub, Stock. Les pubs en devise étrangère demandent le taux du relevé de carte. Conseils pub (règles de Boussole, pas une norme) : Couper au-delà de la limite du produit, Surveiller au-delà de 85 %, Augmenter sous 60 %, rien sous 5 ventes livrées.
+- Pas encore fait : import de commandes (fichier Shopify/YouCan… ou autre, selon ce qu'utilise l'ami), accès de l'ami sans Claude.
 - Maquette (Claude Design, privée, exemple fictif, 5 écrans téléphone) : https://claude.ai/artifact/Yc5FWDtc8mcysgvipXJsq3 (slug `fff0f319-5fd8-4f3a-b93d-1510af6ad892`). Ses écrans sont produits par `docs/maquette-ecommerce/gen.py` (chiffres fictifs, cohérents entre eux).
 
 ## Dépôts GitHub

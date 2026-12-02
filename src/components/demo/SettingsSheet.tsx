@@ -47,6 +47,12 @@ export function SettingsSheet({ demo, open, onClose }: { demo: Demo; open: boole
           <Field label="Nom de l'activité">
             <input className={inputCls} value={s.companyName} onChange={(e) => actions.updateSettings({ companyName: e.target.value })} />
           </Field>
+          <Field label="Type d'activité" hint="Le mode e-commerce ajoute les commandes, les livreurs, les produits, la pub et le stock. Vos données sont gardées si vous changez.">
+            <select className={inputCls} value={s.activity ?? "services"} onChange={(e) => actions.setActivity(e.target.value as "services" | "ecommerce")}>
+              <option value="services">Prestations (freelance, TPE)</option>
+              <option value="ecommerce">E-commerce (boutique en ligne)</option>
+            </select>
+          </Field>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={s.vatRegistered} onChange={(e) => actions.updateSettings({ vatRegistered: e.target.checked })} /> Je facture la TVA
           </label>

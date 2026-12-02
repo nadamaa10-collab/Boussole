@@ -40,7 +40,7 @@ export function buildShopDemoData(today: ISODate): FinanceData {
     let delivered = 0;
     const tags = pl.campaigns.flatMap(([c, k]) => Array<string>(k).fill(c));
     for (let k = 0; k < total; k++) {
-      const end = -29 + Math.floor((k * 28) / total);
+      const end = -29 + Math.floor((k * 29) / total);
       const isReturn = Math.floor((k + 1) / every) > Math.floor(k / every) && orders.filter((o) => o.items[0]!.productId === pid && o.status === "retournee").length < pl.returned;
       const carrier = carriers[k % 2]!;
       const o: ShopOrder = {

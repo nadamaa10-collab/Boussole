@@ -1,5 +1,6 @@
 import { addDays, type ISODate } from "./dates";
 import type { CurrencyCode } from "./money";
+import { emptyShop } from "./shop";
 import type { Account, FinanceData, FxRate } from "./types";
 
 export interface SetupInput {
@@ -10,6 +11,8 @@ export interface SetupInput {
   accounts: { name: string; kind: Account["kind"]; currency: CurrencyCode; balance: number; /** Date du solde (le matin). Par défaut : aujourd'hui. */ date?: ISODate }[];
   /** Taux saisis par l'utilisateur pour les comptes dans une autre devise (1 devise du compte = x devise principale). */
   rates?: Record<CurrencyCode, number>;
+  /** Prestations (par défaut) ou boutique en ligne. */
+  activity?: "services" | "ecommerce";
 }
 
 /** Données de départ vides : seulement les comptes et leur solde du jour. Aucune donnée fictive. */
@@ -29,7 +32,13 @@ export function buildEmptyData(input: SetupInput, today: ISODate): FinanceData {
       budgetThresholds: { warning: 0.8, over: 1 },
       inactiveMonths: [],
       incompleteMonths: [],
+      activity: input.activity ?? "services",
     },
+    // Boutique : le stock de départ se saisit au matin de la date du plus ancien solde.
+    shop:
+      input.activity === "ecommerce"
+        ? emptyShop(input.baseCurrency, input.accounts.map((a) => (a.date && a.date <= today ? a.date : today)).sort()[0] ?? today)
+        : undefined,
     accounts: input.accounts.map((a, i) => ({
       id: `compte-${i + 1}`,
       name: a.name.trim() || `Compte ${i + 1}`,

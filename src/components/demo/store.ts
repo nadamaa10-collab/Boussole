@@ -4,6 +4,9 @@ import {
   applyBaseCurrencyChange,
   buildDemoData,
   buildEmptyData,
+  buildShopDemoData,
+  emptyShop,
+  remittanceExpected,
   migrateData,
   addDays,
   occurrences,
@@ -21,6 +24,12 @@ import {
   type Payment,
   type Recurrence,
   type SetupInput,
+  type Carrier,
+  type OrderStatus,
+  type Product,
+  type Remittance,
+  type Shop,
+  type ShopOrder,
 } from "@/lib/finance";
 
 export const TODAY = new Date().toISOString().slice(0, 10);
@@ -134,7 +143,7 @@ export function useDemoRoot() {
         return rest;
       });
     },
-    loadExample: () => setData(buildDemoData(TODAY)),
+    loadExample: (kind: "services" | "ecommerce" = "services") => setData(kind === "ecommerce" ? buildShopDemoData(TODAY) : buildDemoData(TODAY)),
     clear: () => {
       setData(null);
       setDrafts({});
@@ -154,6 +163,8 @@ export function useDemo(data: FinanceData, setData: (d: FinanceData) => void, cl
   const base = data.settings.baseCurrency;
   const fmt = useCallback((v: number, currency = base) => formatMoney(v, currency, data.settings.locale), [base, data.settings.locale]);
 
+  const setShop = useCallback((shop: Shop) => setData({ ...data, shop }), [data, setData]);
+
   const actions = useMemo(
     () => ({
       /** Efface tout et revient à l'écran de configuration. */
@@ -161,7 +172,7 @@ export function useDemo(data: FinanceData, setData: (d: FinanceData) => void, cl
         clear();
       },
       /** Ajoute une facture ; renvoie les erreurs éventuelles (rien n'est ajouté dans ce cas). */
-      addInvoice(inv: Invoice, paidNow?: { accountId: string; amount: number; settledAmount?: number }, rates: FxRate[] = []): string[] {
+      addInvoice(inv: Invoice, paidNow?: { accountId: string; amount: number; settledAmount?: number }, rates: FxRate[] = [], also?: (d: FinanceData) => FinanceData): string[] {
         const withRates = { ...data, rates: [...data.rates, ...rates] };
         const { errors } = validateInvoice(withRates, inv);
         if (errors.length) return errors;
@@ -173,7 +184,11 @@ export function useDemo(data: FinanceData, setData: (d: FinanceData) => void, cl
             return [(e as Error).message];
           }
         }
-        setData(next);
+        setData(also ? also(next) : next);
+        if (inv.ad || inv.nature === "stock") {
+          notify(inv.ad ? "Dépense pub ajoutée." : "Achat de stock ajouté.");
+          return [];
+        }
         notify(inv.kind === "client" ? "Facture ajoutée : retrouvez-la dans Factures › Recettes." : "Dépense ajoutée : retrouvez-la dans Factures › Dépenses.");
         return [];
       },
@@ -315,6 +330,126 @@ export function useDemo(data: FinanceData, setData: (d: FinanceData) => void, cl
         if (!rates.length) return;
         setData({ ...data, rates: [...data.rates, ...rates] });
       },
+      /* ------------------------- Boutique (e-commerce) ------------------------- */
+      /** Passe en mode e-commerce ou prestations ; la boutique est créée au premier passage. */
+      setActivity(activity: "services" | "ecommerce") {
+        setData({
+          ...data,
+          settings: { ...data.settings, activity },
+          shop: data.shop ?? (activity === "ecommerce" ? emptyShop(base, TODAY) : undefined),
+        });
+        notify(activity === "ecommerce" ? "Mode e-commerce activé." : "Mode prestations activé. Votre boutique est conservée.");
+      },
+      saveProduct(p: Product): string[] {
+        const errors: string[] = [];
+        if (!p.name.trim()) errors.push("Donnez un nom au produit.");
+        if (!(p.price > 0)) errors.push("Le prix de vente doit être supérieur à zéro.");
+        if (!(p.unitCost >= 0)) errors.push("Le prix d'achat ne peut pas être négatif.");
+        if (!Number.isFinite(p.initialStock)) errors.push("Stock invalide.");
+        if (errors.length || !data.shop) return errors;
+        const exists = data.shop.products.some((x) => x.id === p.id);
+        setShop({ ...data.shop, products: exists ? data.shop.products.map((x) => (x.id === p.id ? p : x)) : [...data.shop.products, p] });
+        notify(exists ? "Produit modifié." : "Produit ajouté.");
+        return [];
+      },
+      /** Un produit déjà commandé est archivé (l'historique reste juste) ; sinon il est supprimé. */
+      deleteProduct(id: string) {
+        if (!data.shop) return;
+        const used = data.shop.orders.some((o) => o.items.some((i) => i.productId === id));
+        setShop({ ...data.shop, products: used ? data.shop.products.map((p) => (p.id === id ? { ...p, archived: true } : p)) : data.shop.products.filter((p) => p.id !== id) });
+        notify(used ? "Produit archivé : ses ventes passées restent comptées." : "Produit supprimé.");
+      },
+      saveCarrier(c: Carrier): string[] {
+        const errors: string[] = [];
+        if (!c.name.trim()) errors.push("Donnez un nom au livreur.");
+        if (!(c.shippingFee >= 0) || !(c.returnFee >= 0)) errors.push("Les frais ne peuvent pas être négatifs.");
+        if (!(c.remitDelayDays >= 0)) errors.push("Le délai de reversement ne peut pas être négatif.");
+        if (!data.accounts.some((a) => a.id === c.accountId)) errors.push("Choisissez le compte qui reçoit les reversements.");
+        if (errors.length || !data.shop) return errors;
+        const exists = data.shop.carriers.some((x) => x.id === c.id);
+        setShop({ ...data.shop, carriers: exists ? data.shop.carriers.map((x) => (x.id === c.id ? c : x)) : [...data.shop.carriers, c] });
+        notify(exists ? "Livreur modifié. Les colis déjà expédiés gardent leur tarif." : "Livreur ajouté.");
+        return [];
+      },
+      saveOrder(o: ShopOrder): string[] {
+        const errors: string[] = [];
+        if (!o.items.length || o.items.some((i) => !i.productId || !(i.qty > 0))) errors.push("Choisissez au moins un produit et une quantité.");
+        if (o.items.some((i) => !(i.unitPrice >= 0))) errors.push("Prix invalide.");
+        if (o.date > TODAY) errors.push("Une commande reçue ne peut pas être datée dans le futur.");
+        if (errors.length || !data.shop) return errors;
+        const exists = data.shop.orders.some((x) => x.id === o.id);
+        setShop({ ...data.shop, orders: exists ? data.shop.orders.map((x) => (x.id === o.id ? o : x)) : [...data.shop.orders, o] });
+        notify(exists ? "Commande modifiée." : "Commande ajoutée.");
+        return [];
+      },
+      deleteOrder(id: string) {
+        if (!data.shop) return;
+        setShop({ ...data.shop, orders: data.shop.orders.filter((o) => o.id !== id) });
+        notify("Commande supprimée.");
+      },
+      /**
+       * Fait avancer des commandes : confirmée, expédiée (avec un livreur), livrée, retournée ou annulée.
+       * Le tarif du livreur est figé à l'expédition.
+       */
+      moveOrders(ids: string[], status: OrderStatus, date: string = TODAY, carrierId?: string): string[] {
+        if (!data.shop) return [];
+        if (date > TODAY) return ["La date ne peut pas être dans le futur."];
+        const carrier = carrierId ? data.shop.carriers.find((c) => c.id === carrierId) : undefined;
+        if (status === "expediee" && !carrier) return ["Choisissez le livreur."];
+        const locked = data.shop.orders.filter((o) => ids.includes(o.id) && o.remittanceId);
+        if (locked.length) return ["Une de ces commandes est déjà réglée par un reversement : supprimez d'abord le reversement."];
+        const orders = data.shop.orders.map((o) => {
+          if (!ids.includes(o.id)) return o;
+          const n: ShopOrder = { ...o, status };
+          if (status === "a_confirmer" || status === "confirmee" || status === "annulee") {
+            delete n.shippedDate; delete n.deliveredDate; delete n.returnedDate; delete n.carrierId; delete n.shippingFee; delete n.returnFee;
+          }
+          if (status === "expediee") {
+            Object.assign(n, { carrierId: carrier!.id, shippedDate: date, shippingFee: carrier!.shippingFee, returnFee: carrier!.returnFee });
+            delete n.deliveredDate; delete n.returnedDate;
+          }
+          if (status === "livree") {
+            n.deliveredDate = date < (o.shippedDate ?? date) ? o.shippedDate! : date;
+            delete n.returnedDate;
+          }
+          if (status === "retournee") {
+            n.returnedDate = date < (o.shippedDate ?? date) ? o.shippedDate! : date;
+            delete n.deliveredDate;
+          }
+          return n;
+        });
+        setShop({ ...data.shop, orders });
+        const word = { a_confirmer: "à confirmer", confirmee: "confirmée", expediee: "expédiée", livree: "livrée", retournee: "retournée", annulee: "annulée" }[status];
+        notify(ids.length > 1 ? `${ids.length} commandes : ${word}s.` : `Commande ${word}.`);
+        return [];
+      },
+      addRemittance(r: Remittance): string[] {
+        const errors: string[] = [];
+        if (!data.shop) return errors;
+        if (!r.orderIds.length) errors.push("Cochez les commandes réglées par ce reversement.");
+        if (!Number.isFinite(r.amount)) errors.push("Montant invalide.");
+        if (r.date > TODAY) errors.push("Un reversement reçu ne peut pas être daté dans le futur.");
+        if (!data.accounts.some((a) => a.id === r.accountId)) errors.push("Choisissez le compte.");
+        if (data.shop.orders.some((o) => r.orderIds.includes(o.id) && (o.remittanceId || o.carrierId !== r.carrierId))) errors.push("Une des commandes est déjà réglée ou appartient à un autre livreur.");
+        if (errors.length) return errors;
+        setShop({
+          ...data.shop,
+          remittances: [...data.shop.remittances, r],
+          orders: data.shop.orders.map((o) => (r.orderIds.includes(o.id) ? { ...o, remittanceId: r.id } : o)),
+        });
+        const gap = Math.round((r.amount - remittanceExpected(data.shop, r.orderIds)) * 100) / 100;
+        notify(gap ? `Reversement enregistré, avec un écart de ${formatMoney(gap, data.shop.currency, data.settings.locale)}.` : "Reversement enregistré : votre argent disponible a été mis à jour.");
+        return [];
+      },
+      deleteRemittance(id: string) {
+        if (!data.shop) return;
+        setShop({
+          ...data.shop,
+          remittances: data.shop.remittances.filter((r) => r.id !== id),
+          orders: data.shop.orders.map((o) => (o.remittanceId === id ? { ...o, remittanceId: undefined } : o)),
+        });
+        notify("Reversement supprimé : les commandes sont de nouveau à recevoir.");
+      },
       /** Change la devise de pilotage, avec les taux saisis par l'utilisateur pour la date du jour. */
       changeCurrency(to: string, extraRates: FxRate[] = []) {
         const withRates = { ...data, rates: [...data.rates, ...extraRates] };
@@ -323,7 +458,7 @@ export function useDemo(data: FinanceData, setData: (d: FinanceData) => void, cl
         notify(`Devise de pilotage : ${to}. Les montants d'origine sont conservés.`);
       },
     }),
-    [data, notify, setData, clear],
+    [data, notify, setData, clear, setShop, base],
   );
 
   return { data, base, fmt, actions, toasts, notify };

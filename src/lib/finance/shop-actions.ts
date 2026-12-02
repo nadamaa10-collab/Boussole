@@ -1,6 +1,5 @@
 import { addDays, formatDateFr, type ISODate } from "./dates";
 import { forecast } from "./forecast";
-import { formatMoney } from "./money";
 import { adStats, carrierBalances, orderFunnel, productStats, shopToBase, stockStatus } from "./shop";
 import type { FinanceData } from "./types";
 
@@ -17,7 +16,8 @@ export function shopActions(data: FinanceData, today: ISODate): ShopAction[] {
   const shop = data.shop;
   if (!shop) return [];
   const base = data.settings.baseCurrency;
-  const fmt = (v: number) => formatMoney(v, base, data.settings.locale);
+  // Montants arrondis à l'unité : ce sont des repères, pas des écritures.
+  const fmt = (v: number) => new Intl.NumberFormat(data.settings.locale, { style: "currency", currency: base, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(Math.round(v));
   const from = addDays(today, -29);
   const out: ShopAction[] = [];
 

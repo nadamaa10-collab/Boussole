@@ -18,10 +18,11 @@ export function CurrencySelect({ value, onChange, id, label }: { value: string; 
 type AccountDraft = SetupInput["accounts"][number];
 
 /** Configuration initiale : le minimum pour commencer, sans connaître son régime fiscal. */
-export function SetupScreen({ onStart, onExample }: { onStart: (input: SetupInput) => void; onExample: () => void }) {
+export function SetupScreen({ onStart, onExample }: { onStart: (input: SetupInput) => void; onExample: (kind: "services" | "ecommerce") => void }) {
   // Tout le formulaire est gardé en brouillon : un rechargement de la page ne fait rien perdre.
   const [form, setForm] = useDraft("setup", {
     name: "",
+    activity: "" as "" | "services" | "ecommerce",
     country: "",
     base: "",
     vat: false,
@@ -54,6 +55,7 @@ export function SetupScreen({ onStart, onExample }: { onStart: (input: SetupInpu
   }, [seen]);
 
   const steps: TourStep[] = [
+    { target: ["[data-tour=setup-activity]"], title: "Votre activité", text: "Prestations si vous vendez votre temps ou vos services. E-commerce si vous vendez des produits en ligne, avec des livreurs." },
     { target: ["[data-tour=setup-name]"], title: "Le nom de votre activité", text: "Votre nom commercial ou votre nom tout court. Il s'affichera en haut de votre tableau de bord." },
     { target: ["[data-tour=setup-currency]"], title: "Votre devise principale", text: "Celle dans laquelle vous voulez voir vos totaux. Vous pourrez quand même facturer ou payer dans d'autres devises." },
     { target: ["[data-tour=setup-vat]"], title: "La TVA", text: "Cochez seulement si vous facturez la TVA à vos clients. Dans le doute, laissez décoché : vous pourrez le changer plus tard." },
@@ -67,6 +69,7 @@ export function SetupScreen({ onStart, onExample }: { onStart: (input: SetupInpu
 
   const submit = () => {
     const errs: string[] = [];
+    if (!form.activity) errs.push("Choisissez votre type d'activité.");
     if (!base) errs.push("Choisissez votre devise principale.");
     if (!accounts.length) errs.push("Ajoutez au moins un compte.");
     accounts.forEach((a, i) => !Number.isFinite(a.balance) && errs.push(`Solde invalide pour le compte ${i + 1}.`));
@@ -74,7 +77,7 @@ export function SetupScreen({ onStart, onExample }: { onStart: (input: SetupInpu
     foreign.forEach((c) => !(rates[c]! > 0) && errs.push(`Indiquez le taux ${c} → ${base}.`));
     setErrors(errs);
     if (errs.length) return;
-    onStart({ companyName: name, country: country || undefined, baseCurrency: base, vatRegistered: vat, accounts: accounts.map((a) => ({ ...a, currency: a.currency || base })), rates });
+    onStart({ activity: form.activity || "services", companyName: name, country: country || undefined, baseCurrency: base, vatRegistered: vat, accounts: accounts.map((a) => ({ ...a, currency: a.currency || base })), rates });
   };
 
   return (
@@ -87,6 +90,21 @@ export function SetupScreen({ onStart, onExample }: { onStart: (input: SetupInpu
         <h3 className="font-display text-3xl">Commençons par l'essentiel</h3>
         <p className="mt-2 text-muted-foreground">Deux minutes, une seule fois. Pas besoin de connaître votre régime fiscal pour commencer.</p>
       </div>
+
+      <fieldset data-tour="setup-activity" className="space-y-2">
+        <legend className="mb-1 font-semibold">Votre activité</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {([
+            ["services", "Prestations", "Freelance, indépendant, TPE : factures clients et dépenses."],
+            ["ecommerce", "E-commerce", "Boutique en ligne : commandes, livreurs, pub et stock."],
+          ] as const).map(([v, t, d]) => (
+            <label key={v} className={`flex cursor-pointer gap-3 rounded-2xl border p-4 ${form.activity === v ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "border-border bg-card"}`}>
+              <input type="radio" name="activite" className="mt-1 size-5" checked={form.activity === v} onChange={() => setForm({ ...form, activity: v })} />
+              <span><span className="block font-semibold">{t}</span><span className="text-sm text-muted-foreground">{d}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="space-y-4">
         <div data-tour="setup-name"><Field label="Nom de votre activité">
@@ -160,7 +178,10 @@ export function SetupScreen({ onStart, onExample }: { onStart: (input: SetupInpu
       <PrimaryButton data-tour="setup-start" onClick={submit}>Commencer</PrimaryButton>
       <p className="text-center text-xs text-muted-foreground">
         Vos données restent uniquement dans ce navigateur, sur cet appareil.{" "}
-        <button onClick={onExample} className="font-semibold text-primary underline-offset-2 hover:underline">Ou explorer un exemple fictif</button>
+        Ou explorer un exemple fictif :{" "}
+        <button onClick={() => onExample("services")} className="font-semibold text-primary underline-offset-2 hover:underline">prestations</button>
+        {" · "}
+        <button onClick={() => onExample("ecommerce")} className="font-semibold text-primary underline-offset-2 hover:underline">e-commerce</button>
       </p>
     </div>
   );

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { BookOpen, Check, CloudOff, Loader2, ChartLine, FileText, Home, LayoutGrid, MousePointerClick, PiggyBank, Plus, Repeat, Scale, Settings } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BookOpen, Boxes, Check, CloudOff, Loader2, ChartLine, FileText, Home, LayoutGrid, Megaphone, MousePointerClick, Package, PiggyBank, Plus, Repeat, Scale, Settings, ShoppingBag } from "lucide-react";
 import { formatDateFr, type FinanceData } from "@/lib/finance";
 import { DraftContext, useDemo, useDemoRoot, TODAY } from "@/components/demo/store";
 import { SetupScreen } from "@/components/demo/SetupScreen";
@@ -13,9 +13,18 @@ import { BudgetsTab, JournalTab, RecurrencesTab } from "@/components/demo/MoreTa
 import { AddSheet, type AddMode } from "@/components/demo/AddSheet";
 import { CurrencyPicker } from "@/components/demo/CurrencyPicker";
 import { Sheet } from "@/components/demo/ui";
+import { ShopHome } from "@/components/shop/ShopHome";
+import { OrdersTab } from "@/components/shop/OrdersTab";
+import { ProductsTab } from "@/components/shop/ProductsTab";
+import { AdsTab } from "@/components/shop/AdsTab";
+import { StockTab } from "@/components/shop/StockTab";
 
-const TABS = [
+const ALL_TABS = [
   { id: "accueil", label: "Accueil", icon: Home },
+  { id: "commandes", label: "Commandes", icon: ShoppingBag },
+  { id: "produits", label: "Produits", icon: Package },
+  { id: "pub", label: "Pub", icon: Megaphone },
+  { id: "stock", label: "Stock", icon: Boxes },
   { id: "tresorerie", label: "Trésorerie", icon: ChartLine },
   { id: "factures", label: "Factures", icon: FileText },
   { id: "rentabilite", label: "Rentabilité", icon: Scale },
@@ -23,8 +32,10 @@ const TABS = [
   { id: "recurrences", label: "Récurrences", icon: Repeat },
   { id: "journal", label: "Journal", icon: BookOpen },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
-const MOBILE_MAIN: TabId[] = ["accueil", "tresorerie", "factures", "rentabilite"];
+type TabId = (typeof ALL_TABS)[number]["id"];
+const SHOP_ONLY: TabId[] = ["commandes", "produits", "pub", "stock"];
+/** Téléphone : deux onglets de chaque côté du bouton « + ». */
+const MOBILE = { services: ["accueil", "tresorerie", "factures"] as TabId[], ecommerce: ["accueil", "commandes", "pub"] as TabId[] };
 
 type Root = ReturnType<typeof useDemoRoot>;
 
@@ -80,7 +91,17 @@ function Workspace({ root, data, setData, clear }: { root: Root; data: FinanceDa
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState(false);
   const [more, setMore] = useState(false);
-  const current = TABS.find((t) => t.id === tab)!;
+  const isShop = data.settings.activity === "ecommerce" && !!data.shop;
+  const TABS = ALL_TABS.filter((t) => isShop || !SHOP_ONLY.includes(t.id));
+  const mobileMain = MOBILE[isShop ? "ecommerce" : "services"];
+  const current = TABS.find((t) => t.id === tab) ?? TABS[0]!;
+  useEffect(() => {
+    if (!TABS.some((t) => t.id === tab)) setTab("accueil");
+  }, [TABS, tab]);
+  const openAdd = (mode?: string) => {
+    setAddMode((mode as AddMode) ?? "menu");
+    setAdding(true);
+  };
 
   const steps: TourStep[] = [
     { onEnter: () => setTab("accueil"), target: ["[data-tour=cash]"], title: "Votre argent disponible", text: "Le total de vos comptes aujourd'hui. Il bouge uniquement quand un paiement est réellement reçu ou effectué." },
@@ -96,6 +117,15 @@ function Workspace({ root, data, setData, clear }: { root: Root; data: FinanceDa
     { onEnter: () => setTab("accueil"), target: ["[data-tour=settings]"], title: "Les paramètres", text: "Ajoutez un compte, vos impôts et cotisations (pour voir ce qu'il vous reste vraiment), vos objectifs. Vous pouvez aussi tout effacer ici." },
     { target: ["[data-tour=currency]"], title: "Votre devise", text: "Changez de devise d'affichage quand vous voulez. Les montants d'origine de vos factures sont conservés." },
     { target: ["[data-tour=guide]"], title: "Ce guide reste disponible", text: "Cliquez ici pour le revoir à tout moment. À vous de jouer : commencez par ajouter une facture ou une dépense." },
+  ];
+
+  const shopSteps: TourStep[] = [
+    { onEnter: () => setTab("accueil"), target: ["[data-tour=cash]"], title: "Votre argent", text: "L'argent sur vos comptes. L'argent encaissé par les livreurs n'y entre que le jour où ils vous le reversent, frais déduits." },
+    { target: ["[data-tour=add-desktop]", "[data-tour=add-mobile]"], title: "Le bouton « + »", text: "Une commande reçue, un reversement de livreur, une dépense pub, un achat de stock : une ligne suffit." },
+    { target: ["[data-tour=priorities]"], title: "À faire", text: "Livreur en retard, pub trop chère, stock qui s'épuise : tout remonte ici chaque matin." },
+    { onEnter: () => setTab("commandes"), target: ["[data-tour=tab-commandes]"], title: "Vos commandes", text: "Cochez des commandes pour les confirmer, les expédier, puis les marquer livrées ou retournées. Une commande ne devient une vente qu'une fois livrée." },
+    { onEnter: () => setTab("pub"), target: ["[data-tour=tab-pub]"], title: "Votre pub", text: "Ce que coûte vraiment une vente livrée, campagne par campagne, et la limite à ne pas dépasser pour chaque produit." },
+    { onEnter: () => setTab("accueil"), target: ["[data-tour=guide]"], title: "Ce guide reste disponible", text: "Touchez ici pour le revoir. Commencez par vos produits et vos livreurs." },
   ];
 
   const go = (id: string) => {
@@ -141,6 +171,7 @@ function Workspace({ root, data, setData, clear }: { root: Root; data: FinanceDa
         {TABS.map((t) => (
           <button
             key={t.id}
+            data-tour={`tab-${t.id}`}
             onClick={() => setTab(t.id)}
             aria-current={tab === t.id ? "page" : undefined}
             className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-semibold transition-colors ${tab === t.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
@@ -161,7 +192,11 @@ function Workspace({ root, data, setData, clear }: { root: Root; data: FinanceDa
             </span>
           </div>
         )}
-        {tab === "accueil" && <HomeTab demo={demo} goTo={go} onAdd={() => setAdding(true)} />}
+        {tab === "accueil" && (isShop ? <ShopHome demo={demo} goTo={go} onAdd={openAdd} /> : <HomeTab demo={demo} goTo={go} onAdd={() => setAdding(true)} />)}
+        {isShop && tab === "commandes" && <OrdersTab demo={demo} onAdd={openAdd} />}
+        {isShop && tab === "produits" && <ProductsTab demo={demo} />}
+        {isShop && tab === "pub" && <AdsTab demo={demo} onAdd={openAdd} />}
+        {isShop && tab === "stock" && <StockTab demo={demo} onAdd={openAdd} />}
         {tab === "tresorerie" && <TresorerieTab demo={demo} />}
         {tab === "factures" && <FacturesTab demo={demo} />}
         {tab === "rentabilite" && <RentabiliteTab demo={demo} />}
@@ -172,21 +207,21 @@ function Workspace({ root, data, setData, clear }: { root: Root; data: FinanceDa
 
       {/* Navigation du bas (téléphone) */}
       <nav aria-label="Navigation de la démo" className="sticky inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {MOBILE_MAIN.slice(0, 2).map((id) => <MobileTab key={id} id={id} active={tab === id} onClick={() => setTab(id)} />)}
+        {mobileMain.slice(0, 2).map((id) => <MobileTab key={id} id={id} active={tab === id} onClick={() => setTab(id)} />)}
         <div className="flex items-center justify-center">
           <button data-tour="add-mobile" onClick={() => setAdding(true)} aria-label="Ajouter une opération" className="-mt-6 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float">
             <Plus className="size-6" />
           </button>
         </div>
-        <MobileTab id="factures" active={tab === "factures"} onClick={() => setTab("factures")} />
-        <button onClick={() => setMore(true)} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${!MOBILE_MAIN.slice(0, 3).includes(tab) ? "text-primary" : "text-muted-foreground"}`}>
+        <MobileTab id={mobileMain[2]!} active={tab === mobileMain[2]} onClick={() => setTab(mobileMain[2]!)} />
+        <button onClick={() => setMore(true)} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${!mobileMain.includes(tab) ? "text-primary" : "text-muted-foreground"}`}>
           <LayoutGrid className="size-5" /> Plus
         </button>
       </nav>
 
       <Sheet open={more} onClose={() => setMore(false)} title="Plus">
         <ul className="grid grid-cols-2 gap-2">
-          {TABS.filter((t) => !["accueil", "tresorerie", "factures"].includes(t.id)).map((t) => (
+          {TABS.filter((t) => !mobileMain.includes(t.id)).map((t) => (
             <li key={t.id}>
               <button onClick={() => go(t.id)} className="flex w-full flex-col items-start gap-2 rounded-2xl border border-border bg-card p-4 text-left font-semibold">
                 <t.icon className="size-5 text-primary" /> {t.label}
@@ -199,7 +234,7 @@ function Workspace({ root, data, setData, clear }: { root: Root; data: FinanceDa
       <AddSheet demo={demo} open={adding} initialMode={addMode} onClose={() => { setAdding(false); setAddMode("menu"); }} />
       <CurrencyPicker demo={demo} open={picking} onClose={() => setPicking(false)} />
       <SettingsSheet demo={demo} open={settings} onClose={() => setSettings(false)} />
-      <Tour steps={steps} open={tour} onClose={() => { setTour(false); setSeen(); setTab("accueil"); }} />
+      <Tour steps={isShop ? shopSteps : steps} open={tour} onClose={() => { setTour(false); setSeen(); setTab("accueil"); }} />
 
       {/* Notifications */}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-6">
@@ -212,7 +247,7 @@ function Workspace({ root, data, setData, clear }: { root: Root; data: FinanceDa
 }
 
 function MobileTab({ id, active, onClick }: { id: TabId; active: boolean; onClick: () => void }) {
-  const t = TABS.find((x) => x.id === id)!;
+  const t = ALL_TABS.find((x) => x.id === id)!;
   return (
     <button onClick={onClick} aria-current={active ? "page" : undefined} className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}>
       <t.icon className="size-5" /> {t.label}

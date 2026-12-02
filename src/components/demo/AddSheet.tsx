@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, FilePlus2, Receipt } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Boxes, FilePlus2, HandCoins, Megaphone, Receipt, ShoppingBag } from "lucide-react";
 import { CURRENCIES, addDays, categoriesFor, findRate, invoiceState, type Invoice } from "@/lib/finance";
 import type { Demo } from "./store";
 import { TODAY, newId, useDraft } from "./store";
 import { CONFIDENCE_HELP, CategorySelect, Errors, Field, PrimaryButton, Sheet, inputCls } from "./ui";
+import { OrderForm, RemittanceForm } from "@/components/shop/OrdersTab";
+import { AdForm } from "@/components/shop/AdsTab";
+import { StockForm } from "@/components/shop/StockTab";
 
-type Mode = "menu" | "recette" | "depense" | "recu" | "effectue" | "transfert";
+type Mode = "menu" | "recette" | "depense" | "recu" | "effectue" | "transfert" | "commande" | "reversement" | "pub" | "stock";
+
+const SHOP_OPTIONS = [
+  { mode: "commande" as const, icon: ShoppingBag, title: "Commande", text: "Une commande reçue" },
+  { mode: "reversement" as const, icon: HandCoins, title: "Reversement livreur", text: "L'argent des colis livrés" },
+  { mode: "pub" as const, icon: Megaphone, title: "Dépense pub", text: "Meta, TikTok, Google…" },
+  { mode: "stock" as const, icon: Boxes, title: "Achat de stock", text: "De la marchandise" },
+];
 
 const OPTIONS = [
   { mode: "recette" as const, icon: FilePlus2, title: "Recette / facture client", text: "Une prestation vendue" },
@@ -22,6 +32,10 @@ const TITLES: Record<Mode, string> = {
   recu: "Paiement reçu",
   effectue: "Paiement effectué",
   transfert: "Transfert entre comptes",
+  commande: "Nouvelle commande",
+  reversement: "Reversement reçu",
+  pub: "Dépense pub",
+  stock: "Achat de stock",
 };
 
 export function AddSheet({ demo, open, onClose, initialMode = "menu" }: { demo: Demo; open: boolean; onClose: () => void; initialMode?: Mode }) {
@@ -37,7 +51,10 @@ export function AddSheet({ demo, open, onClose, initialMode = "menu" }: { demo: 
     <Sheet open={open} onClose={close} title={TITLES[mode]}>
       {mode === "menu" && (
         <ul className="grid gap-2">
-          {OPTIONS.map((o) => (
+          {(demo.data.settings.activity === "ecommerce" && demo.data.shop
+            ? [...SHOP_OPTIONS, { ...OPTIONS[1]!, title: "Autre dépense", text: "Une facture reçue, un achat" }, ...OPTIONS.slice(3)]
+            : OPTIONS
+          ).map((o) => (
             <li key={o.mode}>
               <button onClick={() => setMode(o.mode)} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left hover:border-primary">
                 <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><o.icon className="size-5" /></span>
@@ -53,6 +70,10 @@ export function AddSheet({ demo, open, onClose, initialMode = "menu" }: { demo: 
       {(mode === "recette" || mode === "depense") && <InvoiceForm demo={demo} kind={mode === "recette" ? "client" : "fournisseur"} done={close} />}
       {(mode === "recu" || mode === "effectue") && <PaymentForm demo={demo} kind={mode === "recu" ? "client" : "fournisseur"} done={close} />}
       {mode === "transfert" && <TransferForm demo={demo} done={close} />}
+      {mode === "commande" && <OrderForm demo={demo} done={close} />}
+      {mode === "reversement" && <RemittanceForm demo={demo} done={close} />}
+      {mode === "pub" && <AdForm demo={demo} done={close} />}
+      {mode === "stock" && <StockForm demo={demo} done={close} />}
       {mode !== "menu" && <button className="mt-3 w-full py-2 text-sm text-muted-foreground" onClick={() => setMode("menu")}>← Autre type d'opération</button>}
     </Sheet>
   );
