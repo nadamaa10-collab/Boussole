@@ -83,6 +83,14 @@ Pas encore fait (retours ou idées notés) :
 - Import de relevé bancaire CSV.
 - Comptes Supabase, nom de domaine, mise en ligne publique.
 
+## Version e-commerçants (décidée le 2 décembre 2026)
+
+- Ce sera un **mode dans Boussole**, pas une application séparée : à la configuration, on choisit « Freelance / TPE » ou « E-commerce ». Même moteur, mêmes comptes, même site.
+- Calendrier : **d'abord une maquette**, sans toucher à l'application actuelle. Le lancement LinkedIn (comptes Supabase) reste prioritaire.
+- Besoins retenus : paiement à la livraison (argent chez les livreurs, frais retenus, retours), marge réelle par produit, publicité (coût par commande **livrée**, plafond par produit), stock (argent immobilisé, rupture).
+- Règles propres à l'e-commerce : une commande n'est une vente qu'une fois **livrée et payée** ; l'argent encaissé par un livreur n'entre dans la trésorerie qu'au **reversement** (moins ses frais) ; un colis refusé coûte quand même la livraison ; la valeur du stock n'est ni de la trésorerie ni un bénéfice.
+- Maquette (Claude Design, privée, exemple fictif, 5 écrans téléphone) : https://claude.ai/artifact/Yc5FWDtc8mcysgvipXJsq3 (slug `fff0f319-5fd8-4f3a-b93d-1510af6ad892`). Ses écrans sont produits par `docs/maquette-ecommerce/gen.py` (chiffres fictifs, cohérents entre eux).
+
 ## Dépôts GitHub
 
 - `nadamaa10-collab/Boussole` : ce projet. Branche par défaut actuelle : `claude/github-link-correction-9hdmlj`.
